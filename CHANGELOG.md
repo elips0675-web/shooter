@@ -2,6 +2,16 @@
 
 Формат: дата → что изменилось. Свежее сверху.
 
+## 2026-12-31 — v0.3 «blockout-карта и фикс подбора топора»
+- `WeaponThrowComponent`: подбор топора сферой 12 см на 400 см вместо линии 250 см;
+  `ThrownAxe`: порог покоя по угловой скорости 360°/с.
+- Добавлена карта `/Game/Maps/DeadDistrict/Blockout` (зона D «Центральный завод»,
+  «Заброшенный цех»): greybox, серые материалы, 8 окон, свет из окон, туман,
+  серый пост-процесс, PlayerStart, `PDZGameMode`; генератор `Tools/build_blockout.py`.
+- `EditorStartupMap`/`GameDefaultMap` переключены на новую карту; исправлен
+  `ProjectID` в `Config/DefaultGame.ini`.
+- Добавлен UE Python-тест `Tools/test_blockout.py` (29 проверок, все проходят).
+
 ## 2026-12-30 — v0.2 «первая сборка»
 - Окружение: VS Build Tools 2022 + Windows SDK 10.0.26100 + .NET Framework
   4.8.1 Dev Pack (требование SwarmInterface).

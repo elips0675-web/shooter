@@ -63,7 +63,7 @@ void AThrownAxe::Tick(float DeltaSeconds)
     if (!HasAuthority() || AxeState != EPDZAxeState::Flying || !AxeMesh) return;
 
     if (AxeMesh->GetPhysicsLinearVelocity().Size() < SettleLinearSpeed &&
-        AxeMesh->GetPhysicsAngularVelocityInDegrees().Size() < 100.0f)
+        AxeMesh->GetPhysicsAngularVelocityInDegrees().Size() < 360.0f)
     {
         AxeMesh->SetSimulatePhysics(false);
         SetAxeState(EPDZAxeState::Resting);

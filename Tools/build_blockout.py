@@ -1,0 +1,232 @@
+# -*- coding: utf-8 -*-
+"""
+Генератор blockout-карты «Заброшенный цех» (зона D «Центральный завод», «Мёртвый район»).
+Запуск:
+  UnrealEditor-Cmd.exe ProjectDeadZone.uproject -run=pythonscript ^
+    -script="D:/DEAD ZONE/ProjectDeadZone/Tools/build_blockout.py" -unattended -nop4 -nullrhi -nosplash
+Создаёт /Game/Maps/DeadDistrict/Blockout: серые коробки, оконные проёмы,
+свет из окон (солнце + rect-лампы + туман), PostProcess в серых тонах.
+"""
+import unreal
+
+MAP_PATH = "/Game/Maps/DeadDistrict/Blockout"
+les = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+eas = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+assets = unreal.AssetToolsHelpers.get_asset_tools()
+mel = unreal.MaterialEditingLibrary
+
+cube = unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
+if not cube:
+    raise RuntimeError("Cube mesh not found")
+
+# --- материалы (серые тона) -------------------------------------------------
+def make_grey_material(name, color, roughness, metallic=0.0):
+    path = "/Game/Materials"
+    if unreal.EditorAssetLibrary.does_asset_exist(path + "/" + name):
+        return unreal.load_asset(path + "/" + name)
+    mat = assets.create_asset(name, path, unreal.Material, unreal.MaterialFactoryNew())
+    col = mel.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, 0)
+    col.set_editor_property("constant", unreal.LinearColor(color[0], color[1], color[2], 1.0))
+    mel.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    rough = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -300, 200)
+    rough.set_editor_property("r", roughness)
+    mel.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+
+    if metallic > 0.0:
+        met = mel.create_material_expression(mat, unreal.MaterialExpressionConstant, -300, 320)
+        met.set_editor_property("r", metallic)
+        mel.connect_material_property(met, "", unreal.MaterialProperty.MP_METALLIC)
+
+    mel.recompile_material(mat)
+    unreal.EditorAssetLibrary.save_loaded_asset(mat, False)
+    return mat
+
+M_WALL = make_grey_material("M_Grey_Wall", (0.30, 0.31, 0.32), 0.85)
+M_FLOOR = make_grey_material("M_Grey_Floor", (0.14, 0.145, 0.15), 0.90)
+M_CEIL = make_grey_material("M_Grey_Ceiling", (0.20, 0.205, 0.21), 0.90)
+M_METAL = make_grey_material("M_Grey_Metal", (0.24, 0.25, 0.27), 0.55, 0.6)
+M_PROP = make_grey_material("M_Grey_Prop", (0.34, 0.34, 0.35), 0.80)
+M_WOOD = make_grey_material("M_Grey_Wood", (0.27, 0.24, 0.21), 0.85)
+
+# --- уровень ---------------------------------------------------------------
+# чистим старый, если пересобираем
+if unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH):
+    unreal.EditorAssetLibrary.delete_asset(MAP_PATH)
+
+if not les.new_level(MAP_PATH):
+    raise RuntimeError("new_level failed")
+
+_spawned = []
+
+def box(label, center, size, material, collision=True, tags=None):
+    a = eas.spawn_actor_from_class(unreal.StaticMeshActor,
+                                   unreal.Vector(center[0], center[1], center[2]),
+                                   unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+    a.set_actor_label(label)
+    smc = a.static_mesh_component
+    smc.set_static_mesh(cube)
+    smc.set_material(0, material)
+    a.set_actor_scale3d(unreal.Vector(size[0] / 100.0, size[1] / 100.0, size[2] / 100.0))
+    if not collision:
+        smc.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
+    if tags:
+        smc.set_editor_property("component_tags", [unreal.Name(t) for t in tags])
+    _spawned.append(a)
+    return a
+
+# размеры цеха (см): интерьер 4000 x 2400, высота 900
+HX, HY, H = 2000.0, 1200.0, 900.0
+T = 40.0  # толщина стен
+
+# пол, потолок
+box("Floor", (0, 0, -25), (4500, 2900, 50), M_FLOOR)
+box("Ceiling", (0, 0, H + 25), (4080, 2480, 50), M_CEIL)
+
+# --- северная стена (y=+1220) с 8 оконными проёмами ---------------------------
+# проёмы: z 150..600 (высота 450), ширина 360, простенки 140
+box("N_Wall_Sill", (0, HY + 20, 75), (4080, T, 150), M_WALL)
+box("N_Wall_Top", (0, HY + 20, 750), (4080, T, 300), M_WALL)
+bay_w, pier_w = 500.0, 140.0
+for i in range(9):
+    x = -HX + i * bay_w
+    box("N_Pier_%d" % i, (x, HY + 20, 300), (pier_w, T, 600), M_WALL)
+
+# --- южная стена (y=-1220): сплошная с дверным проёмом 500x450 --------------
+door_w, door_h = 500.0, 450.0
+side_w = ((2 * HX) - door_w) / 2.0
+box("S_Wall_L", (-(door_w / 2.0 + side_w / 2.0), -HY - 20, H / 2.0), (side_w, T, H), M_WALL)
+box("S_Wall_R", ((door_w / 2.0 + side_w / 2.0), -HY - 20, H / 2.0), (side_w, T, H), M_WALL)
+box("S_Wall_OverDoor", (0, -HY - 20, door_h + (H - door_h) / 2.0), (door_w + 80, T, H - door_h), M_WALL)
+
+# --- восточная и западная стены (сплошные) ----------------------------------
+box("E_Wall", (HX + 20, 0, H / 2.0), (T, 2480, H), M_WALL)
+box("W_Wall", (-HX - 20, 0, H / 2.0), (T, 2480, H), M_WALL)
+
+# --- балки под потолком ------------------------------------------------------
+for i, x in enumerate([-1600, -800, 0, 800, 1600]):
+    box("Beam_%d" % i, (x, 0, H - 35), (4000, 30, 70), M_METAL)
+
+# --- колонны ----------------------------------------------------------------
+col_i = 0
+for x in [-1600, -800, 0, 800, 1600]:
+    for y in [-450, 450]:
+        box("Column_%d" % col_i, (x, y, H / 2.0), (70, 70, H), M_METAL)
+        col_i += 1
+
+# --- пропсы (серые коробки), часть — деревянные ящики с тегом PDZ_Wood -------
+props = [
+    # label, center, size, material, tags
+    ("Crate_0", (-1300, 550, 60), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
+    ("Crate_1", (-1160, 570, 60), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
+    ("Crate_2", (-1230, 560, 180), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
+    ("Crate_3", (900, -520, 60), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
+    ("Crate_4", (900, -520, 180), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
+    ("Crate_5", (1300, 780, 60), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
+    ("Machine_A", (1400, 350, 130), (500, 280, 260), M_METAL, None),
+    ("Machine_B", (1400, -200, 90), (340, 300, 180), M_METAL, None),
+    ("Container_0", (700, 950, 130), (600, 240, 260), M_METAL, None),
+    ("Container_1", (-1500, -800, 130), (600, 240, 260), M_METAL, None),
+    ("Barrel_0", (-300, 900, 45), (90, 90, 90), M_PROP, None),
+    ("Barrel_1", (-190, 930, 45), (90, 90, 90), M_PROP, None),
+    ("Barrel_2", (-300, 800, 45), (90, 90, 90), M_PROP, None),
+    ("Table_A", (300, 700, 45), (220, 90, 90), M_PROP, None),
+    ("Table_B", (550, 700, 45), (220, 90, 90), M_PROP, None),
+    ("BigBox_0", (-500, -900, 140), (300, 300, 280), M_PROP, None),
+    ("BigBox_1", (0, -900, 110), (260, 260, 220), M_PROP, None),
+]
+for label, c, s, m, tags in props:
+    box(label, c, s, m, collision=True, tags=tags)
+
+# --- освещение ----------------------------------------------------------------
+# солнце светит сквозь окна северной стены (направление на юг и вниз)
+sun = eas.spawn_actor_from_class(unreal.DirectionalLight,
+                                 unreal.Vector(0, 3500, 2000),
+                                 unreal.Rotator(roll=0.0, pitch=-24.0, yaw=-90.0))
+sun.set_actor_label("Sun_WindowLight")
+sun_comp = sun.light_component
+sun_comp.set_mobility(unreal.ComponentMobility.MOVABLE)
+sun_comp.set_editor_property("intensity", 6.0)
+sun_comp.set_editor_property("light_color", unreal.Color(r=235, g=240, b=255, a=255))
+sun_comp.set_editor_property("atmosphere_sun_light", True)
+
+# rect-лампы в каждом оконном проёме (свет «из окна» вовнутрь цеха)
+for i in range(8):
+    x = -HX + 250.0 + i * bay_w
+    rl = eas.spawn_actor_from_class(unreal.RectLight,
+                                    unreal.Vector(x, HY + 70, 375),
+                                    unreal.Rotator(roll=0.0, pitch=-14.0, yaw=-90.0))
+    rl.set_actor_label("WindowLight_%d" % i)
+    rc = rl.rect_light_component
+    rc.set_mobility(unreal.ComponentMobility.MOVABLE)
+    rc.set_editor_property("intensity", 900.0)
+    rc.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+    rc.set_editor_property("source_width", 360.0)
+    rc.set_editor_property("source_height", 450.0)
+    rc.set_editor_property("attenuation_radius", 3000.0)
+    rc.set_editor_property("light_color", unreal.Color(r=215, g=228, b=255, a=255))
+
+# атмосфера (небо за окнами)
+sky_atmo = eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+sky_atmo.set_actor_label("SkyAtmosphere")
+
+sky = eas.spawn_actor_from_class(unreal.SkyLight, unreal.Vector(0, 0, 2000), unreal.Rotator(0, 0, 0))
+sky.set_actor_label("SkyLight")
+skc = sky.light_component
+skc.set_mobility(unreal.ComponentMobility.MOVABLE)
+skc.set_editor_property("real_time_capture", True)
+skc.set_editor_property("intensity", 0.8)
+
+# туман с объёмным рассеянием — лучи света из окон
+fog = eas.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 100), unreal.Rotator(0, 0, 0))
+fog.set_actor_label("Fog")
+fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
+if fc:
+    def _try_set(obj, names, value):
+        for n in names:
+            if hasattr(obj, n):
+                try:
+                    obj.set_editor_property(n, value)
+                    return True
+                except Exception:
+                    pass
+        return False
+    _try_set(fc, ["enable_volumetric_fog"], True)
+    _try_set(fc, ["fog_density", "density"], 0.012)
+    _try_set(fc, ["fog_height_falloff", "height_falloff"], 0.02)
+    _try_set(fc, ["volumetric_fog_distance"], 5000.0)
+    _try_set(fc, ["volumetric_fog_extinction_scale"], 1.2)
+    _try_set(fc, ["volumetric_fog_scattering_distribution"], 0.35)
+    _try_set(fc, ["volumetric_fog_albedo"], unreal.Color(r=210, g=215, b=220, a=255))
+
+# post-process: серые тона (приглушённая насыщенность)
+ppv = eas.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
+ppv.set_actor_label("GreyGrade")
+try:
+    ppv.set_editor_property("unbound", True)
+    s = ppv.get_editor_property("settings")
+    s.set_editor_property("color_saturation", unreal.Vector4(0.25, 0.25, 0.25, 1.0))
+    s.set_editor_property("color_contrast", unreal.Vector4(1.05, 1.05, 1.05, 1.0))
+    s.set_editor_property("vignette_intensity", 0.35)
+    ppv.set_editor_property("settings", s)
+except Exception as e:
+    unreal.log("PDZ_MAP: postprocess setup skipped: %s" % e)
+
+# --- PlayerStart (у южного дверного проёма, лицом в цех) ----------------------
+ps = eas.spawn_actor_from_class(unreal.PlayerStart,
+                                unreal.Vector(-1500, -900, 110),
+                                unreal.Rotator(roll=0.0, pitch=0.0, yaw=35.0))
+ps.set_actor_label("PlayerStart")
+
+# --- GameMode по умолчанию для карты -----------------------------------------
+try:
+    world = unreal.EditorLevelLibrary.get_editor_world()
+    ws = world.get_world_settings()
+    gm = unreal.load_class(None, "/Script/ProjectDeadZone.PDZGameMode")
+    if gm:
+        ws.set_editor_property("default_game_mode", gm)
+except Exception as e:
+    unreal.log("PDZ_MAP: world settings game mode skipped: %s" % e)
+
+saved = les.save_current_level()
+unreal.log("PDZ_MAP: saved=%s actors=%d" % (saved, len(_spawned)))

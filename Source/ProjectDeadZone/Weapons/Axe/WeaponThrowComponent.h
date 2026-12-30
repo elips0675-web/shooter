@@ -36,7 +36,7 @@ public:
     float SpinSpeed = 1800.0f;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Axe")
-    float RetrieveDistance = 250.0f;
+    float RetrieveDistance = 400.0f;
 
     UFUNCTION(BlueprintCallable, Category="Axe")
     void RequestThrow();

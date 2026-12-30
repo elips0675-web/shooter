@@ -64,10 +64,16 @@ void UWeaponThrowComponent::ServerTryRetrieve_Implementation()
 
     FHitResult Hit;
     FCollisionQueryParams Params(SCENE_QUERY_STAT(PDZAxeRetrieve), true, Character);
-    const bool bHit = GetWorld()->LineTraceSingleByChannel(
-        Hit, EyeLocation, EyeLocation + EyeRotation.Vector() * RetrieveDistance, ECC_Visibility, Params);
+    // Сфера чуть шире линии — не засчитываем промах по тонкому лежащему топору
+    const bool bHit = GetWorld()->SweepSingleByChannel(
+        Hit, EyeLocation, EyeLocation + EyeRotation.Vector() * RetrieveDistance,
+        FQuat::Identity, ECC_Visibility, FCollisionShape::MakeSphere(12.0f), Params);
 
     AThrownAxe* Axe = bHit ? Cast<AThrownAxe>(Hit.GetActor()) : nullptr;
+    UE_LOG(LogTemp, Verbose, TEXT("PDZ Retrieve: hit=%d actor=%s state=%d count=%d"),
+        bHit ? 1 : 0, Axe ? *Axe->GetName() : TEXT("none"),
+        Axe ? (int32)Axe->AxeState : -1, CurrentAxeCount);
+
     if (!Axe || !Axe->CanBeRetrieved() || CurrentAxeCount >= MaxAxeCount) return;
 
     Axe->Destroy();

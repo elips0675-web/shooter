@@ -4,6 +4,29 @@
 проверено (команда, код выхода), что не проверено. Открытые пункты здесь не
 описываются как выполненные — они живут в «Что доделать.txt».
 
+31.12.2026 — фикс подбора топора, Python-тесты, blockout-карта «Заброшенный цех»
+- Было: в PIE X не поднимал топор; карты по умолчанию не было
+  (`/Engine/Maps/Templates/OpenWorld`); Python-тестов не было.
+- Сделано:
+  - `WeaponThrowComponent`: подбор — сфера 12 см `SweepSingleByChannel` на 400 см
+    (было — линия 250 см), verbose-лог `PDZ Retrieve`;
+  - `ThrownAxe`: порог угловой скорости покоя 100 → 360°/с;
+  - `Tools/build_blockout.py` — генератор карты `/Game/Maps/DeadDistrict/Blockout`
+    (зона D «Центральный завод», greybox): зал 4000×2400×900, серые материалы
+    `/Game/Materials/M_Grey_*`, 8 оконных проёмов, DirectionalLight + 8 RectLight
+    в проёмах + SkyLight + объёмный туман + PostProcess (серые тона),
+    6 ящиков с тегом `PDZ_Wood`, PlayerStart, GameMode `PDZGameMode`;
+  - `Tools/test_blockout.py` — 29 проверок карты средствами UE Python;
+  - `Config/DefaultEngine.ini`: `EditorStartupMap`/`GameDefaultMap` →
+    `/Game/Maps/DeadDistrict/Blockout.Blockout`; `Config/DefaultGame.ini` —
+    исправлен `ProjectID` (был невалидный `DEADZONE0000...`).
+- Проверено: `Build.bat ... ProjectDeadZoneEditor Win64 Development` — exit 0;
+  `UnrealEditor-Cmd -game` — exit 0, `LoadMap: /Game/Maps/DeadDistrict/Blockout`,
+  `Game class is 'PDZGameMode'`, ошибок в логе нет; `test_blockout.py` —
+  `SUMMARY checks=29 failed=0`, `ALL PASSED`, exit 0.
+- Не проверено: подбор топора (X) в PIE после фикса; визуал света из окон
+  глазами в PIE; второй маршрут и NavMesh для P0-04.
+
 30.12.2026 — сборка P0-01
 - Было: код из паков ни разу не компилировался; окружения сборки не было
   (нет ни Visual Studio, ни Windows SDK, ни .NET Framework SDK).
