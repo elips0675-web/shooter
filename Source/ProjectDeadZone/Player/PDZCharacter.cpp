@@ -198,7 +198,8 @@ void APDZCharacter::Look(const FInputActionValue& Value)
 {
     const FVector2D Axis = Value.Get<FVector2D>();
     AddControllerYawInput(Axis.X);
-    AddControllerPitchInput(Axis.Y);
+    // Mouse2D по Y в UE инвертирован (движение вниз даёт +Y) — без минуса вид уводит вверх
+    AddControllerPitchInput(-Axis.Y);
 }
 
 void APDZCharacter::StartSprint(const FInputActionValue& Value)

@@ -78,10 +78,14 @@ def box(label, center, size, material, collision=True, tags=None):
 # размеры цеха (см): интерьер 4000 x 2400, высота 900
 HX, HY, H = 2000.0, 1200.0, 900.0
 T = 40.0  # толщина стен
+# пристройка-склад с востока: интерьер x 2040..3040, y -1200..1200
+AX0, AX1 = HX + T, HX + T + 1000.0
 
-# пол, потолок
+# пол, потолок (зал + склад)
 box("Floor", (0, 0, -25), (4500, 2900, 50), M_FLOOR)
 box("Ceiling", (0, 0, H + 25), (4080, 2480, 50), M_CEIL)
+box("Annex_Floor", ((AX0 + AX1) / 2.0, 0, -25), (AX1 - AX0 + 80.0, 2900, 50), M_FLOOR)
+box("Annex_Ceiling", ((AX0 + AX1) / 2.0, 0, H + 25), (AX1 - AX0 + 80.0, 2480, 50), M_CEIL)
 
 # --- северная стена (y=+1220) с 8 оконными проёмами ---------------------------
 # проёмы: z 150..600 (высота 450), ширина 360, простенки 140
@@ -99,9 +103,18 @@ box("S_Wall_L", (-(door_w / 2.0 + side_w / 2.0), -HY - 20, H / 2.0), (side_w, T,
 box("S_Wall_R", ((door_w / 2.0 + side_w / 2.0), -HY - 20, H / 2.0), (side_w, T, H), M_WALL)
 box("S_Wall_OverDoor", (0, -HY - 20, door_h + (H - door_h) / 2.0), (door_w + 80, T, H - door_h), M_WALL)
 
-# --- восточная и западная стены (сплошные) ----------------------------------
-box("E_Wall", (HX + 20, 0, H / 2.0), (T, 2480, H), M_WALL)
+# --- восточная стена: два прохода в склад (y=-750 и y=+750) ----------------
+box("E_Wall_Seg0", (HX + 20, -1075, H / 2.0), (T, 250, H), M_WALL)
+box("E_Wall_Seg1", (HX + 20, 0, H / 2.0), (T, 1100, H), M_WALL)
+box("E_Wall_Seg2", (HX + 20, 1075, H / 2.0), (T, 250, H), M_WALL)
+box("E_DoorS_Lintel", (HX + 20, -750, 700), (T, 400, 400), M_WALL)
+box("E_DoorN_Lintel", (HX + 20, 750, 700), (T, 400, 400), M_WALL)
 box("W_Wall", (-HX - 20, 0, H / 2.0), (T, 2480, H), M_WALL)
+
+# --- склад-пристройка (второй маршрут вокруг цеха) ---------------------------
+box("Annex_E_Wall", (AX1 + 20, 0, H / 2.0), (T, 2480, H), M_WALL)
+box("Annex_N_Wall", (2560, HY + 20, H / 2.0), (1040, T, H), M_WALL)
+box("Annex_S_Wall", (2560, -HY - 20, H / 2.0), (1040, T, H), M_WALL)
 
 # --- балки под потолком ------------------------------------------------------
 for i, x in enumerate([-1600, -800, 0, 800, 1600]):
@@ -134,6 +147,10 @@ props = [
     ("Table_B", (550, 700, 45), (220, 90, 90), M_PROP, None),
     ("BigBox_0", (-500, -900, 140), (300, 300, 280), M_PROP, None),
     ("BigBox_1", (0, -900, 110), (260, 260, 220), M_PROP, None),
+    # склад: стеллажи у восточной стены, проход по центру (x~2440) свободен
+    ("Rack_0", (2850, -300, 200), (200, 700, 400), M_METAL, None),
+    ("Rack_1", (2850, 500, 200), (200, 600, 400), M_METAL, None),
+    ("Annex_Crate_0", (2750, -950, 60), (120, 120, 120), M_WOOD, ["PDZ_Wood"]),
 ]
 for label, c, s, m, tags in props:
     box(label, c, s, m, collision=True, tags=tags)
@@ -165,6 +182,21 @@ for i in range(8):
     rc.set_editor_property("source_height", 450.0)
     rc.set_editor_property("attenuation_radius", 3000.0)
     rc.set_editor_property("light_color", unreal.Color(r=215, g=228, b=255, a=255))
+
+# свет в складе-пристройке (2 потолочные rect-лампы)
+for i, y in enumerate([-600.0, 600.0]):
+    al = eas.spawn_actor_from_class(unreal.RectLight,
+                                    unreal.Vector((AX0 + AX1) / 2.0, y, 830),
+                                    unreal.Rotator(roll=0.0, pitch=-90.0, yaw=0.0))
+    al.set_actor_label("AnnexLight_%d" % i)
+    ac = al.rect_light_component
+    ac.set_mobility(unreal.ComponentMobility.MOVABLE)
+    ac.set_editor_property("intensity", 500.0)
+    ac.set_editor_property("intensity_units", unreal.LightUnits.CANDELAS)
+    ac.set_editor_property("source_width", 700.0)
+    ac.set_editor_property("source_height", 200.0)
+    ac.set_editor_property("attenuation_radius", 1800.0)
+    ac.set_editor_property("light_color", unreal.Color(r=215, g=220, b=228, a=255))
 
 # атмосфера (небо за окнами)
 sky_atmo = eas.spawn_actor_from_class(unreal.SkyAtmosphere, unreal.Vector(0, 0, 0), unreal.Rotator(0, 0, 0))
@@ -212,10 +244,18 @@ try:
 except Exception as e:
     unreal.log("PDZ_MAP: postprocess setup skipped: %s" % e)
 
-# --- PlayerStart (у южного дверного проёма, лицом в цех) ----------------------
+# --- NavMeshBoundsVolume на зал + склад (для AI) ------------------------------
+nav = eas.spawn_actor_from_class(unreal.NavMeshBoundsVolume,
+                                 unreal.Vector(540, 0, 450),
+                                 unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
+nav.set_actor_label("NavMeshBounds")
+# куб браша 200 см; охват: x -2000..3080 (5080), y -1220..1220 (2440), z 0..900
+nav.set_actor_scale3d(unreal.Vector(5080.0 / 200.0, 2440.0 / 200.0, 900.0 / 200.0))
+
+# --- PlayerStart (свободное место в южной части цеха, лицом на север) --------
 ps = eas.spawn_actor_from_class(unreal.PlayerStart,
-                                unreal.Vector(-1500, -900, 110),
-                                unreal.Rotator(roll=0.0, pitch=0.0, yaw=35.0))
+                                unreal.Vector(300, -1050, 110),
+                                unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0))
 ps.set_actor_label("PlayerStart")
 
 # --- GameMode по умолчанию для карты -----------------------------------------
