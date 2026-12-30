@@ -4,6 +4,41 @@
 проверено (команда, код выхода), что не проверено. Открытые пункты здесь не
 описываются как выполненные — они живут в «Что доделать.txt».
 
+31.12.2026 — P1-05 follow-up (v0.7): текстуры, автомат и HUD
+- Было: после P1-05 карты выглядели как одноцветный greybox, у игрока был
+  только кубик-заглушка оружия без текстур и без видимого автомата.
+- Сделано:
+  - `Tools/build_textures.py` — генератор 14 бесшовных оригинальных PNG-текстур
+    256×256 в `Tools/Textures/` (бетон, ржавый металл, дерево, песчаник, ткань,
+    gun_metal/gun_polymer) и импорт в `/Game/Textures/T_*`;
+  - материалы `M_Grey_*`, `M_Sirocco_*` пересобраны с world-aligned
+    трипланарной проекцией (без растяжения на масштабированных кубах), созданы
+    `M_Weapon_Metal`, `M_Weapon_Polymer`; повторный запуск генератора
+    идемпотентен (существующие графы не пересобираются);
+  - `PDZWeaponBase` (`Source/ProjectDeadZone/Combat/Weapons/`) — автомат из
+    19 частей `/Engine/BasicShapes/Cube` и `Cylinder` (ресивер, цевьё, планка,
+    ствол, дульный тормоз, приклад, магазин, рукоятки, прицелы), `MuzzlePoint`;
+    автоогонь 0.1 с / магазин 30 / запас 120; крепление к `WeaponSocket` с
+    догоном камеры и страховкой в `Tick`;
+  - `PDZHUD` — прицел-точка и боезапас «30 / 120» в дополнение к REC-оверлею;
+  - `Tools/test_textures.py` — 108 проверок (PNG/ассеты текстур, графы
+    материалов без ошибок, спавн автомата в карте, 19 частей, длина, дуло,
+    материалы оружия);
+  - `docs/ASSET_LICENSES.md` — записи «Оригинал» на текстуры, материалы и автомат.
+- Проверено: `build_textures.py` — exit 0 (`generated=14 imported=14`);
+  `test_textures.py` — `SUMMARY checks=108 failed=0`, `ALL PASSED`, exit 0;
+  прежние тесты `test_sirocco.py` 74/74, `test_blockout.py` 45/45,
+  `test_visual.py` 60/60 — exit 0; `Build.bat ProjectDeadZoneEditor Win64
+  Development -Project="D:\DEAD ZONE\ProjectDeadZone1\ProjectDeadZone.uproject"`
+  — exit 0 (перед сборкой удалён устаревший `Intermediate/.../Makefile.bin`,
+  ссылавшийся на старую копию `ProjectDeadZone`); `-game` с окном 1280×720:
+  `Blockout` и `Blockout_Sirocco` загружаются, `Game class is 'PDZGameMode'`,
+  сделаны скриншоты `Saved/Screenshots/WindowsEditor/HighresScreenshot00001.png`
+  и `00002.png` — на них видны текстуры, автомат от первого лица, прицел и
+  боезапас.
+- Не проверено: стрельба/урон/перезарядка в PIE живыми вводами, вид оружия
+  у других игроков в сетевой игре, генерация NavMesh и AI на картах.
+
 31.12.2026 — P1-05: оригинальный blockout «Сирокко» (в духе Dust II)
 - Было: в бэклоге P1-05 требовал отдельную оригинальную карту в духе Dust II
   для ProjectDeadZone1 без копирования ассетов BC_MOD/CS2/Bodycam.

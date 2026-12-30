@@ -146,7 +146,7 @@ void APDZCharacter::BeginPlay()
         const FVector CamLoc = FirstPersonCamera->GetComponentLocation();
         const FRotator CamRot = FirstPersonCamera->GetComponentRotation();
         WeaponSocket->SetWorldLocationAndRotation(
-            CamLoc + CamRot.RotateVector(FVector(35.0f, 12.0f, -18.0f)), CamRot);
+            CamLoc + CamRot.RotateVector(FVector(44.0f, 15.0f, -21.0f)), CamRot);
         AttachedWeapon->AttachToComponent(
             WeaponSocket, FAttachmentTransformRules::KeepWorldTransform);
         AttachedWeapon->SetActorRelativeLocation(FVector::ZeroVector);
@@ -250,11 +250,23 @@ void APDZCharacter::Tick(float DeltaSeconds)
         FirstPersonCamera->SetRelativeLocation(LocOffset);
         FirstPersonCamera->SetWorldRotation(FinalRot);
 
+        // Страховка: если оружие заспавнилось позже BeginPlay персонажа — цепляем здесь
+        if (!AttachedWeapon.IsValid() && CombatComponent && CombatComponent->CurrentWeapon && WeaponSocket)
+        {
+            AttachedWeapon = CombatComponent->CurrentWeapon;
+            const FVector CamLoc = FirstPersonCamera->GetComponentLocation();
+            WeaponSocket->SetWorldLocationAndRotation(
+                CamLoc + SmoothedLookRotation.RotateVector(FVector(44.0f, 15.0f, -21.0f)), SmoothedLookRotation);
+            AttachedWeapon->AttachToComponent(WeaponSocket, FAttachmentTransformRules::KeepWorldTransform);
+            AttachedWeapon->SetActorRelativeLocation(FVector::ZeroVector);
+            AttachedWeapon->SetActorRelativeRotation(FRotator::ZeroRotator);
+        }
+
         // Оружие «догоняет» экран: позиция и поворот с лагом
         if (WeaponSocket && AttachedWeapon.IsValid())
         {
             const FVector CamLoc = FirstPersonCamera->GetComponentLocation();
-            const FVector TargetLoc = CamLoc + FinalRot.RotateVector(FVector(35.0f, 12.0f, -18.0f));
+            const FVector TargetLoc = CamLoc + FinalRot.RotateVector(FVector(44.0f, 15.0f, -21.0f));
             WeaponSocket->SetWorldLocationAndRotation(
                 FMath::VInterpTo(WeaponSocket->GetComponentLocation(), TargetLoc, DeltaSeconds, WeaponCatchUpSpeed),
                 FMath::RInterpTo(WeaponSocket->GetComponentRotation(), FinalRot, DeltaSeconds, WeaponCatchUpSpeed));

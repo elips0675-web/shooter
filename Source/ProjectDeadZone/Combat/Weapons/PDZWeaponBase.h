@@ -4,6 +4,8 @@
 #include "GameFramework/Actor.h"
 #include "PDZWeaponBase.generated.h"
 
+class USceneComponent;
+
 UCLASS()
 class PROJECTDEADZONE_API APDZWeaponBase : public AActor
 {
@@ -14,6 +16,10 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Weapon")
     TObjectPtr<USkeletalMeshComponent> WeaponMesh;
+
+    /** Точка вылета пули (конец ствола). */
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Weapon")
+    TObjectPtr<USceneComponent> MuzzlePoint;
 
     UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Weapon|Stats")
     float Damage = 30.0f;

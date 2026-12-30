@@ -8,9 +8,13 @@
 | Ассет | Автор | Источник (URL) | Лицензия | Коммерческое использование | Атрибуция | Правки | Архив доказательств | Дата |
 |---|---|---|---|---|---|---|---|---|
 | Карта `/Game/Maps/DeadDistrict/Blockout_Sirocco`, материалы `M_Sirocco_*`, PPV `SiroccoGrade` | Проект DEAD ZONE (ProjectDeadZone1) — оригинал | `Tools/build_sirocco.py`, `Tools/test_sirocco.py` (локально, без внешних ассетов) | Оригинал (собственная работа проекта) | Да | Не требуется | — | Не требуется (исходник в репозитории) | 31.12.2026 |
+| Текстуры `/Game/Textures/T_*` (14 PNG 256×256: бетон, металл, дерево, песчаник, ткань, оружие) | Проект DEAD ZONE (ProjectDeadZone1) — оригинал | `Tools/build_textures.py`, исходники PNG в `Tools/Textures/` (локально, без внешних ассетов) | Оригинал (собственная работа проекта) | Да | Не требуется | — | Не требуется (исходник в репозитории) | 31.12.2026 |
+| Материалы `M_Grey_*`, `M_Sirocco_*`, `M_Weapon_Metal`, `M_Weapon_Polymer` (трипланарная проекция по мировым координатам) | Проект DEAD ZONE (ProjectDeadZone1) — оригинал | `Tools/build_textures.py` (локально, без внешних ассетов) | Оригинал (собственная работа проекта) | Да | Не требуется | — | Не требуется (исходник в репозитории) | 31.12.2026 |
+| Автомат первого лица `PDZWeaponBase` (19 частей из `/Engine/BasicShapes/Cube` и `Cylinder`, C++ `Source/ProjectDeadZone/Combat/Weapons/PDZWeaponBase.*`) | Проект DEAD ZONE (ProjectDeadZone1) — оригинал | Собственный код и engine-примитивы (локально, без внешних ассетов) | Оригинал (собственная работа проекта) | Да | Не требуется | — | Не требуется (исходник в репозитории) | 31.12.2026 |
 
 Примечание: `Blockout_Sirocco` — оригинальный greybox «в духе Dust II»
 (планировка A/B, Long, Mid, Tunnels, спавны T/CT — только референс темпа).
 Ассеты, код и cooked-контент BC_MOD (`D:\DEAD ZONE\bcmod-1.3.3\bcmod\internal`),
-CS2 и Bodycam не использовались; вся геометрия — `/Engine/BasicShapes/Cube`,
-материалы созданы процедурно в `Tools/build_sirocco.py`.
+CS2 и Bodycam не использовались; вся геометрия карт — `/Engine/BasicShapes/Cube`,
+текстуры и материалы созданы процедурно в `Tools/build_textures.py`, оружие
+собрано из engine-примитивов (`Cube`/`Cylinder`) в `PDZWeaponBase`.

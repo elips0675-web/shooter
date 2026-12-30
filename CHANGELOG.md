@@ -2,6 +2,20 @@
 
 Формат: дата → что изменилось. Свежее сверху.
 
+## 2026-12-31 — v0.7 «Текстуры, автомат и HUD»
+- `Tools/build_textures.py`: 14 оригинальных процедурных PNG-текстур
+  (`/Game/Textures/T_*`) и трипланарные материалы `M_Grey_*`, `M_Sirocco_*`,
+  `M_Weapon_Metal`, `M_Weapon_Polymer` — карты `Blockout`, `Blockout_Night`,
+  `Blockout_Sirocco` больше не одноцветные.
+- `PDZWeaponBase`: процедурный автомат из 19 частей engine-примитивов
+  (Cube/Cylinder), собственные материалы, `MuzzlePoint`, автоогонь 0.1 с,
+  магазин 30 / запас 120; видимый от первого лица через `WeaponSocket`.
+- `PDZHUD`: прицел-точка и боезапас; REC-оверлей сохранён.
+- `Tools/test_textures.py` — 108/108 OK; `test_sirocco.py` 74/74,
+  `test_blockout.py` 45/45, `test_visual.py` 60/60; сборка и `-game`
+  (Blockout, Blockout_Sirocco) — exit 0, скриншоты проверены.
+- `docs/ASSET_LICENSES.md`: текстуры, материалы, автомат — «Оригинал».
+
 ## 2026-12-31 — v0.6 «Сирокко: оригинальный blockout в духе Dust II»
 - P1-05: карта `/Game/Maps/DeadDistrict/Blockout_Sirocco` — оригинальная
   планировка A/B, Long, Mid, Tunnels (два прохода), Short A/B, Connector CT A/B,
