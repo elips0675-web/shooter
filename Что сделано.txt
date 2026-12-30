@@ -4,6 +4,38 @@
 проверено (команда, код выхода), что не проверено. Открытые пункты здесь не
 описываются как выполненные — они живут в «Что доделать.txt».
 
+31.12.2026 — P1-05: оригинальный blockout «Сирокко» (в духе Dust II)
+- Было: в бэклоге P1-05 требовал отдельную оригинальную карту в духе Dust II
+  для ProjectDeadZone1 без копирования ассетов BC_MOD/CS2/Bodycam.
+- Сделано:
+  - `Tools/build_sirocco.py:60` — план проходимых зон (Spawn_T, Spawn_CT,
+    Site_A, Site_B, Long, Mid, Tunnels, Short_A, Short_B, Connector_CT_A/B);
+    `:82` — генерация сплошных блоков-зданий по сетке 50 см из дополнения
+    плана; `:123` — сборка карты `/Game/Maps/DeadDistrict/Blockout_Sirocco`:
+    пол, 23 блока-здания, крыша и разделитель тоннелей (два прохода),
+    15 пропсов (9 ящиков с тегом `PDZ_Wood`), 9 маркеров зон, 2 `PlayerStart`
+    (T/CT), солнце `Sun_Sirocco` 4 lux / 6100 K, SkyAtmosphere,
+    VolumetricCloud, SkyLight Real Time Capture, объёмный туман, PPV
+    `SiroccoGrade` (Histogram, saturation 0.92, vignette 0.42, grain 0.18),
+    `NavMeshBoundsVolume` на всю арену 7200×6800, GameMode `PDZGameMode`;
+  - собственные материалы `/Game/Materials/M_Sirocco_{Wall,Floor,Rock,Wood,Metal,Cloth}`
+    (процедурные, созданы в `Tools/build_sirocco.py`); меши — только
+    `/Engine/BasicShapes/Cube`, без ассетов BC_MOD/CS2/Bodycam;
+  - `Tools/test_sirocco.py` — 74 проверки: зоны/спавны, свои материалы и меши,
+    отсутствие `/Game/BC_MOD` и меток BC_MOD, свет/PPV, NavMeshBounds, крыша
+    тоннелей выше капсулы, 10 маршрутов (T→A Long и Mid+Short_A; T→B обоими
+    проходами тоннелей и Mid+Short_B; CT→A/B напрямую и через Mid; T→CT по Mid)
+    на коллизии капсулой игрока (r=40 см, `Tools/test_sirocco.py:194,203,241`);
+  - `docs/ASSET_LICENSES.md` — запись «Оригинал» на карту, материалы и PPV.
+- Проверено: `Tools/build_sirocco.py` — exit 0 (`solid blocks=23 actors=41
+  zones=9`, `saved=True`); `Tools/test_sirocco.py` — `SUMMARY checks=74
+  failed=0`, `ALL PASSED`, exit 0; `Build.bat ProjectDeadZoneEditor Win64
+  Development -Project="D:\DEAD ZONE\ProjectDeadZone1\ProjectDeadZone.uproject"`
+  — exit 0; `-game` с картой `Blockout_Sirocco` — exit 0, `LoadMap:
+  /Game/Maps/DeadDistrict/Blockout_Sirocco`, `Game class is 'PDZGameMode'`.
+- Не проверено: визуал и проходимость маршрутов глазами в PIE, генерация
+  NavMesh для AI, бой/баланс на карте.
+
 31.12.2026 — P1-03/P1-04 (прогресс): бодикам-камера и фотореалистичный свет
 - Сделано (P1-03): `BodycamSocket`/`WeaponSocket` на капсуле (грудь/шея, z=64),
   камера с лагом (`RInterpTo`), FOV 105°, процедурные профили тряски

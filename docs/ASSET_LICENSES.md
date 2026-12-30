@@ -7,4 +7,10 @@
 
 | Ассет | Автор | Источник (URL) | Лицензия | Коммерческое использование | Атрибуция | Правки | Архив доказательств | Дата |
 |---|---|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — | — | — |
+| Карта `/Game/Maps/DeadDistrict/Blockout_Sirocco`, материалы `M_Sirocco_*`, PPV `SiroccoGrade` | Проект DEAD ZONE (ProjectDeadZone1) — оригинал | `Tools/build_sirocco.py`, `Tools/test_sirocco.py` (локально, без внешних ассетов) | Оригинал (собственная работа проекта) | Да | Не требуется | — | Не требуется (исходник в репозитории) | 31.12.2026 |
+
+Примечание: `Blockout_Sirocco` — оригинальный greybox «в духе Dust II»
+(планировка A/B, Long, Mid, Tunnels, спавны T/CT — только референс темпа).
+Ассеты, код и cooked-контент BC_MOD (`D:\DEAD ZONE\bcmod-1.3.3\bcmod\internal`),
+CS2 и Bodycam не использовались; вся геометрия — `/Engine/BasicShapes/Cube`,
+материалы созданы процедурно в `Tools/build_sirocco.py`.

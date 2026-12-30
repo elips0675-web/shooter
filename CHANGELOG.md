@@ -2,6 +2,15 @@
 
 Формат: дата → что изменилось. Свежее сверху.
 
+## 2026-12-31 — v0.6 «Сирокко: оригинальный blockout в духе Dust II»
+- P1-05: карта `/Game/Maps/DeadDistrict/Blockout_Sirocco` — оригинальная
+  планировка A/B, Long, Mid, Tunnels (два прохода), Short A/B, Connector CT A/B,
+  спавны T/CT; геометрия из `/Engine/BasicShapes/Cube`, собственные материалы
+  `M_Sirocco_*`, свет `Sun_Sirocco`, PPV `SiroccoGrade`, NavMeshBounds, 9 ящиков
+  `PDZ_Wood`; без ассетов BC_MOD/CS2/Bodycam.
+- `Tools/build_sirocco.py` (генератор), `Tools/test_sirocco.py` (74/74 OK),
+  запись «Оригинал» в `docs/ASSET_LICENSES.md`.
+
 ## 2026-12-31 — v0.5 «бодикам-камера и свет Заброшенного цеха»
 - P1-03: `BodycamSocket`/`WeaponSocket`, лаг камеры, FOV 105°, тряска
   покой/шаг/бег/отдача, микродвижение и roll, оружие с задержкой; пост-процесс
