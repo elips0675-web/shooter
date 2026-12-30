@@ -60,6 +60,7 @@ protected:
     void ThrowPressed(const FInputActionValue& Value);
     void RetrievePressed(const FInputActionValue& Value);
 
+    UFUNCTION()
     void OnOwnerDeath(AActor* DamageCauser);
 
     // --- движение/стамина ---
