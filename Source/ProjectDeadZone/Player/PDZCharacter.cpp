@@ -16,6 +16,8 @@
 #include "Combat/Components/CombatComponent.h"
 #include "Combat/Weapons/PDZWeaponBase.h"
 #include "Weapons/Axe/WeaponThrowComponent.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/ConstructorHelpers.h"
 
 APDZCharacter::APDZCharacter()
 {
@@ -26,12 +28,48 @@ APDZCharacter::APDZCharacter()
 
     GetCapsuleComponent()->InitCapsuleSize(40.0f, 92.0f);
 
-    // Камера от первого лица: на капсуле, а не на голове, чтобы при приседе не прыгала
+    // P1-03: камера на «сокете» груди/шеи (без скелета — сокет на капсуле),
+    // лаг поворота, тряска и микро-движение считаются в Tick
+    BodycamSocket = CreateDefaultSubobject<USceneComponent>(TEXT("BodycamSocket"));
+    BodycamSocket->SetupAttachment(GetCapsuleComponent());
+    BodycamSocket->SetRelativeLocation(FVector(0.0f, 0.0f, 64.0f));
+
+    WeaponSocket = CreateDefaultSubobject<USceneComponent>(TEXT("WeaponSocket"));
+    WeaponSocket->SetupAttachment(GetCapsuleComponent());
+    WeaponSocket->SetRelativeLocation(FVector(0.0f, 0.0f, 64.0f));
+
     FirstPersonCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FirstPersonCamera"));
-    FirstPersonCamera->SetupAttachment(GetCapsuleComponent());
-    FirstPersonCamera->SetRelativeLocation(FVector(0.0f, 0.0f, 64.0f));
-    FirstPersonCamera->bUsePawnControlRotation = true;
-    FirstPersonCamera->FieldOfView = 90.0f;
+    FirstPersonCamera->SetupAttachment(BodycamSocket);
+    FirstPersonCamera->SetRelativeLocation(FVector::ZeroVector);
+    FirstPersonCamera->bUsePawnControlRotation = false;
+    FirstPersonCamera->FieldOfView = BodycamFOV;
+
+    // Оптика/постобработка бодикама: аберрация, виньетка, зерно, блюм, резкость
+    FPostProcessSettings& CameraPP = FirstPersonCamera->PostProcessSettings;
+    FirstPersonCamera->PostProcessBlendWeight = 1.0f;
+    CameraPP.bOverride_SceneFringeIntensity = true;
+    CameraPP.SceneFringeIntensity = 1.2f;
+    CameraPP.bOverride_ChromaticAberrationStartOffset = true;
+    CameraPP.ChromaticAberrationStartOffset = 0.2f;
+    CameraPP.bOverride_VignetteIntensity = true;
+    CameraPP.VignetteIntensity = 0.45f;
+    CameraPP.bOverride_FilmGrainIntensity = true;
+    CameraPP.FilmGrainIntensity = 0.2f;
+    CameraPP.bOverride_BloomIntensity = true;
+    CameraPP.BloomIntensity = 0.35f;
+    CameraPP.bOverride_Sharpen = true;
+    CameraPP.Sharpen = 0.4f;
+
+    // Лёгкий «рыбий глаз»: пост-процесс материал M_PP_Bodycam (генерируется Python)
+    static ConstructorHelpers::FObjectFinder<UMaterialInterface> BodycamPPMat(
+        TEXT("/Game/Materials/M_PP_Bodycam.M_PP_Bodycam"));
+    if (BodycamPPMat.Succeeded())
+    {
+        FWeightedBlendable Blendable;
+        Blendable.Weight = 1.0f;
+        Blendable.Object = BodycamPPMat.Object;
+        CameraPP.WeightedBlendables.Array.Add(Blendable);
+    }
 
     HealthComponent = CreateDefaultSubobject<UHealthComponent>(TEXT("HealthComponent"));
     CombatComponent = CreateDefaultSubobject<UCombatComponent>(TEXT("CombatComponent"));
@@ -99,14 +137,20 @@ void APDZCharacter::BeginPlay()
         HealthComponent->OnOwnerDied.AddDynamic(this, &APDZCharacter::OnOwnerDeath);
     }
 
-    // Меша персонажа/сокета weapon_r пока нет — вешаем оружие на камеру,
-    // чтобы заглушка была видна от первого лица
-    if (CombatComponent && CombatComponent->CurrentWeapon && FirstPersonCamera)
+    SmoothedLookRotation = Controller ? Controller->GetControlRotation() : GetActorRotation();
+
+    // Оружие на WeaponSocket: сокет догоняет камеру с лагом (не приклеено намертво)
+    if (CombatComponent && CombatComponent->CurrentWeapon && WeaponSocket && FirstPersonCamera)
     {
-        CombatComponent->CurrentWeapon->AttachToComponent(
-            FirstPersonCamera, FAttachmentTransformRules::KeepWorldTransform);
-        CombatComponent->CurrentWeapon->SetActorRelativeLocation(FVector(35.0f, 12.0f, -18.0f));
-        CombatComponent->CurrentWeapon->SetActorRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
+        AttachedWeapon = CombatComponent->CurrentWeapon;
+        const FVector CamLoc = FirstPersonCamera->GetComponentLocation();
+        const FRotator CamRot = FirstPersonCamera->GetComponentRotation();
+        WeaponSocket->SetWorldLocationAndRotation(
+            CamLoc + CamRot.RotateVector(FVector(35.0f, 12.0f, -18.0f)), CamRot);
+        AttachedWeapon->AttachToComponent(
+            WeaponSocket, FAttachmentTransformRules::KeepWorldTransform);
+        AttachedWeapon->SetActorRelativeLocation(FVector::ZeroVector);
+        AttachedWeapon->SetActorRelativeRotation(FRotator::ZeroRotator);
     }
 }
 
@@ -139,6 +183,88 @@ void APDZCharacter::Tick(float DeltaSeconds)
             }
         }
     }
+
+    // --- P1-03: бодикам-камера ---
+    if (FirstPersonCamera && BodycamSocket)
+    {
+        BodycamTime += DeltaSeconds;
+
+        // Лаг поворота: камера догоняет управление с инерцией
+        if (Controller)
+        {
+            SmoothedLookRotation = FMath::RInterpTo(
+                SmoothedLookRotation, Controller->GetControlRotation(), DeltaSeconds, CameraLagSpeed);
+        }
+        else
+        {
+            SmoothedLookRotation = GetActorRotation();
+        }
+
+        const float Speed2D = GetVelocity().Size2D();
+        const bool bRun = bSprinting || Speed2D > WalkSpeed * 1.15f;
+        const bool bWalk = Speed2D > 10.0f;
+
+        // Профили тряски: покой / шаг / бег (+ отдача отдельно)
+        float Freq = 0.35f;     // покой: медленное дыхание
+        float LocAmp = 0.35f;
+        float PitchAmp = 0.22f;
+        float YawAmp = 0.15f;
+        float RollAmp = 0.35f;
+        if (bRun)
+        {
+            Freq = 3.1f;
+            LocAmp = 1.9f;
+            PitchAmp = 0.65f;
+            YawAmp = 0.40f;
+            RollAmp = 1.10f;
+        }
+        else if (bWalk)
+        {
+            Freq = FMath::Lerp(1.6f, 2.4f, FMath::Clamp(Speed2D / FMath::Max(WalkSpeed, 1.0f), 0.0f, 1.0f));
+            LocAmp = 0.9f;
+            PitchAmp = 0.35f;
+            YawAmp = 0.22f;
+            RollAmp = 0.65f;
+        }
+
+        RecoilShake = FMath::Max(0.0f, RecoilShake - RecoilDecaySpeed * DeltaSeconds);
+
+        const float Phase = BodycamTime * Freq * 2.0f * PI;
+        const float Breath = BodycamTime * 1.7f;
+
+        float PitchOff = PitchAmp * (FMath::Sin(Phase) * 0.6f + 0.4f * FMath::Sin(Phase * 2.0f + 0.7f))
+                         + 0.08f * FMath::Sin(Breath);
+        float YawOff = YawAmp * FMath::Sin(Phase * 0.5f + 0.4f) + 0.06f * FMath::Sin(Breath * 0.6f);
+        float RollOff = RollAmp * FMath::Sin(Phase * 0.5f) + 0.12f * FMath::Sin(Breath * 0.9f);
+
+        // Отдача: короткий толчок вверх + затухающая тряска
+        PitchOff += RecoilShake * (1.6f + 0.5f * FMath::Sin(BodycamTime * 47.0f));
+        YawOff += RecoilShake * 0.55f * FMath::Sin(BodycamTime * 61.0f + 1.3f);
+        RollOff += RecoilShake * 0.8f * FMath::Sin(BodycamTime * 39.0f + 0.4f);
+
+        const FRotator FinalRot = SmoothedLookRotation + FRotator(PitchOff, YawOff, RollOff);
+        const FVector LocOffset(
+            -0.6f * RecoilShake + 0.08f * FMath::Sin(Breath * 0.7f),
+            0.12f * FMath::Sin(Breath * 0.5f) + 0.15f * YawAmp * FMath::Sin(Phase),
+            LocAmp * 0.5f * (1.0f - FMath::Cos(Phase * 2.0f)) + 0.05f * FMath::Sin(Breath));
+        FirstPersonCamera->SetRelativeLocation(LocOffset);
+        FirstPersonCamera->SetWorldRotation(FinalRot);
+
+        // Оружие «догоняет» экран: позиция и поворот с лагом
+        if (WeaponSocket && AttachedWeapon.IsValid())
+        {
+            const FVector CamLoc = FirstPersonCamera->GetComponentLocation();
+            const FVector TargetLoc = CamLoc + FinalRot.RotateVector(FVector(35.0f, 12.0f, -18.0f));
+            WeaponSocket->SetWorldLocationAndRotation(
+                FMath::VInterpTo(WeaponSocket->GetComponentLocation(), TargetLoc, DeltaSeconds, WeaponCatchUpSpeed),
+                FMath::RInterpTo(WeaponSocket->GetComponentRotation(), FinalRot, DeltaSeconds, WeaponCatchUpSpeed));
+        }
+    }
+}
+
+void APDZCharacter::AddRecoilShake(float Strength)
+{
+    RecoilShake = FMath::Clamp(RecoilShake + Strength, 0.0f, 1.5f);
 }
 
 bool APDZCharacter::bIsDead() const
@@ -244,6 +370,7 @@ void APDZCharacter::FirePressed(const FInputActionValue& Value)
     if (CombatComponent)
     {
         CombatComponent->RequestStartFire();
+        AddRecoilShake(0.85f);
     }
 }
 

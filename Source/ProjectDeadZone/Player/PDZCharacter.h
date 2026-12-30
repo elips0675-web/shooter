@@ -5,6 +5,7 @@
 #include "PDZCharacter.generated.h"
 
 class UCameraComponent;
+class USceneComponent;
 class UHealthComponent;
 class UCombatComponent;
 class UWeaponThrowComponent;
@@ -24,7 +25,16 @@ public:
     virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<USceneComponent> BodycamSocket;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
+    TObjectPtr<USceneComponent> WeaponSocket;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
     TObjectPtr<UCameraComponent> FirstPersonCamera;
+
+    UFUNCTION(BlueprintCallable, Category="Bodycam")
+    void AddRecoilShake(float Strength = 1.0f);
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components")
     TObjectPtr<UHealthComponent> HealthComponent;
@@ -76,6 +86,17 @@ protected:
 
     bool bSprinting = false;
     bool bExhausted = false;
+
+    // --- бодикам-камера (P1-03) ---
+    UPROPERTY(EditDefaultsOnly, Category="Bodycam") float BodycamFOV = 105.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Bodycam") float CameraLagSpeed = 12.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Bodycam") float WeaponCatchUpSpeed = 9.0f;
+    UPROPERTY(EditDefaultsOnly, Category="Bodycam") float RecoilDecaySpeed = 4.5f;
+
+    FRotator SmoothedLookRotation = FRotator::ZeroRotator;
+    float BodycamTime = 0.0f;
+    float RecoilShake = 0.0f;
+    TWeakObjectPtr<AActor> AttachedWeapon;
 
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 

@@ -2,6 +2,17 @@
 
 Формат: дата → что изменилось. Свежее сверху.
 
+## 2026-12-31 — v0.5 «бодикам-камера и свет Заброшенного цеха»
+- P1-03: `BodycamSocket`/`WeaponSocket`, лаг камеры, FOV 105°, тряска
+  покой/шаг/бег/отдача, микродвижение и roll, оружие с задержкой; пост-процесс
+  камеры (CA, виньетка, зерно, блюм, резкость), PP-материал `M_PP_Bodycam`
+  (дисторсия); HUD `APDZHUD` с опциональным REC-оверлеем.
+- P1-04: включены Lumen и Virtual Shadow Maps; карты `Blockout` (день) и
+  `Blockout_Night` (ночь): DirectionalLight, SkyAtmosphere, VolumetricCloud,
+  SkyLight Real Time Capture, объёмный туман, ночные лампы, PPV `GreyGrade`
+  с Auto Exposure Histogram и грейдингом по ТЗ.
+- Тесты: `test_blockout.py` — 45/45, новый `test_visual.py` — 60/60.
+
 ## 2026-12-31 — v0.4 «второй маршрут, NavMesh, реверс мыши»
 - `PDZCharacter::Look`: вертикаль мыши инвертирована — `AddControllerPitchInput(-Axis.Y)`.
 - Карта: склад-пристройка с двумя проходами в восточной стене (второй маршрут),
