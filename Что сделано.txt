@@ -1,0 +1,41 @@
+ЧТО СДЕЛАНО — DEAD ZONE (ProjectDeadZone, UE 5.9)
+
+Журнал закрытий, свежее сверху. Запись: дата, что было, что сделано, чем
+проверено (команда, код выхода), что не проверено. Открытые пункты здесь не
+описываются как выполненные — они живут в «Что доделать.txt».
+
+30.12.2026 — сборка P0-01
+- Было: код из паков ни разу не компилировался; окружения сборки не было
+  (нет ни Visual Studio, ни Windows SDK, ни .NET Framework SDK).
+- Сделано: установлены VS Build Tools 2022 (`D:\VS2022BuildTools`, workload
+  VCTools + рекомендованные, кэш `E:\VS2022Cache`), Windows SDK 10.0.26100,
+  .NET Framework 4.8.1 Developer Pack (NetFxSDK 4.8.1 — требование
+  SwarmInterface); в Target.cs переключено на `BuildSettingsVersion.V8`;
+  в `ProjectDeadZone.Build.cs` добавлены `PublicIncludePaths.Add(ModuleDirectory)`
+  (код паков пишет `#include "Player/..."`, а корень модуля в V2+ сам не
+  добавляется) и модуль `AIModule`; в исходниках: `Engine/DamageEvents.h` в
+  `Combat/Components/CombatComponent.cpp` (`FPointDamageEvent`), а в
+  `Game/PDZGameState.cpp` таймер рейда переведён на `MatchPhase` +
+  `RaidStartServerTime` (базовый класс — `AGameStateBase`, у него нет
+  `MatchState`/`GetMatchState()`).
+- Проверено: `Build.bat ProjectDeadZoneEditor Win64 Development
+  -Project="D:\DEAD ZONE\ProjectDeadZone\ProjectDeadZone.uproject"` — exit 0,
+  `Result: Succeeded`, собран `Binaries/Win64/UnrealEditor-ProjectDeadZone.dll`
+  (404 992 байт).
+- Не проверено: запуск Unreal Editor и PIE, репликация в 2 клиента,
+  поведение в рантайме (компоненты не создавались в движке); UHT/UHT-код и
+  ссылки проверены только компилятором.
+
+30.12.2026 — завод проекта
+- Было: папки-паки в `D:\Shuter\Новая папка\Новая папка\`, пустого проекта нет;
+  C++ исходники ни разу не компилировались.
+- Сделано: создан C++-проект `ProjectDeadZone` (`.uproject`, Target.cs ×2,
+  модуль `ProjectDeadZone`, Config) и скопированы исходники:
+  `DEAD_ZONE_Full_Staged_Source_UE5_9\Source` (32 файла) +
+  `DEAD_ZONE_Combat_Expansion_v1` (6 файлов), итого 38 + модульные
+  `ProjectDeadZone.h/.cpp`; проект перенесён в `D:\DEAD ZONE\ProjectDeadZone`;
+  заведена документация (AGENTS.md, docs/README.md, Что доделать.txt, этот файл).
+- Проверено: состав файлов сверён посчитанным копиям (38/38), пути существуют.
+- Не проверено: компиляция — сборка блокировалась отсутствием Visual Studio и
+  Windows SDK; установка Build Tools 2022 (`D:\VS2022BuildTools`) запущена
+  30.12.2026, результат см. следующую запись.
