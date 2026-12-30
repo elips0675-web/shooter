@@ -9,6 +9,8 @@
 UWeaponThrowComponent::UWeaponThrowComponent()
 {
     SetIsReplicatedByDefault(true);
+    // Дефолт, чтобы бросок работал без BP-конфигов
+    AxeClass = AThrownAxe::StaticClass();
 }
 
 void UWeaponThrowComponent::BeginPlay()

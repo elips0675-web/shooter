@@ -10,6 +10,8 @@
 UCombatComponent::UCombatComponent()
 {
     SetIsReplicatedByDefault(true);
+    // Дефолт, чтобы спавн работал без BP-конфигов (Content в проекте пока пуст)
+    DefaultWeaponClass = APDZWeaponBase::StaticClass();
 }
 
 void UCombatComponent::BeginPlay()

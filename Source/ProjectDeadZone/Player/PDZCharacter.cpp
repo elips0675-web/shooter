@@ -14,6 +14,7 @@
 #include "Net/UnrealNetwork.h"
 #include "Combat/Components/HealthComponent.h"
 #include "Combat/Components/CombatComponent.h"
+#include "Combat/Weapons/PDZWeaponBase.h"
 #include "Weapons/Axe/WeaponThrowComponent.h"
 
 APDZCharacter::APDZCharacter()
@@ -96,6 +97,16 @@ void APDZCharacter::BeginPlay()
     if (HealthComponent)
     {
         HealthComponent->OnOwnerDied.AddDynamic(this, &APDZCharacter::OnOwnerDeath);
+    }
+
+    // Меша персонажа/сокета weapon_r пока нет — вешаем оружие на камеру,
+    // чтобы заглушка была видна от первого лица
+    if (CombatComponent && CombatComponent->CurrentWeapon && FirstPersonCamera)
+    {
+        CombatComponent->CurrentWeapon->AttachToComponent(
+            FirstPersonCamera, FAttachmentTransformRules::KeepWorldTransform);
+        CombatComponent->CurrentWeapon->SetActorRelativeLocation(FVector(35.0f, 12.0f, -18.0f));
+        CombatComponent->CurrentWeapon->SetActorRelativeRotation(FRotator(0.0f, 0.0f, 0.0f));
     }
 }
 

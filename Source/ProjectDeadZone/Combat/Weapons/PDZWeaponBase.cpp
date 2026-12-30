@@ -1,5 +1,7 @@
 #include "Combat/Weapons/PDZWeaponBase.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
 
 APDZWeaponBase::APDZWeaponBase()
@@ -9,6 +11,19 @@ APDZWeaponBase::APDZWeaponBase()
     WeaponMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("WeaponMesh"));
     SetRootComponent(WeaponMesh);
     WeaponMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+    // Заглушка до импорта настоящего меша (P1-01): кубик из engine content,
+    // чтобы оружие было видно в руке/на уровне
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> WeaponPlaceholder(
+        TEXT("/Engine/BasicShapes/Cube.Cube"));
+    if (WeaponPlaceholder.Succeeded())
+    {
+        UStaticMeshComponent* Placeholder = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("PlaceholderVisual"));
+        Placeholder->SetStaticMesh(WeaponPlaceholder.Object);
+        Placeholder->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Placeholder->SetupAttachment(WeaponMesh);
+        Placeholder->SetRelativeScale3D(FVector(0.6f, 0.15f, 0.2f)); // «ствол»
+    }
 }
 
 bool APDZWeaponBase::ConsumeRound()

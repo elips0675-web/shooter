@@ -1,5 +1,6 @@
 #include "Weapons/Axe/ThrownAxe.h"
 #include "Components/StaticMeshComponent.h"
+#include "UObject/ConstructorHelpers.h"
 #include "Net/UnrealNetwork.h"
 
 AThrownAxe::AThrownAxe()
@@ -14,6 +15,16 @@ AThrownAxe::AThrownAxe()
     AxeMesh->SetSimulatePhysics(true);
     AxeMesh->SetNotifyRigidBodyCollision(true);
     AxeMesh->OnComponentHit.AddDynamic(this, &AThrownAxe::HandleHit);
+
+    // Заглушка до импорта настоящего меша (P1-01): цилиндр из engine content
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> AxePlaceholder(
+        TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    if (AxePlaceholder.Succeeded())
+    {
+        AxeMesh->SetStaticMesh(AxePlaceholder.Object);
+        AxeMesh->SetRelativeScale3D(FVector(0.05f, 0.05f, 0.45f)); // тонкая «рукоять»
+        AxeMesh->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    }
 }
 
 void AThrownAxe::BeginPlay()
